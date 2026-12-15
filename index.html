@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Digitalna bilježnica</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#dfe6f2;--ink:#111a2e;--mut:#4b5873;--band:#0b3d91;--acc:#f07d16;--pen:#1546c8;--sel:#e0115f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif}
+header{background:var(--band);color:#fff;padding:16px}
+header h1{margin:0;font-size:clamp(22px,4vw,34px);line-height:1.1}
+header p{margin:4px 0 0;opacity:.9}
+.wrap{max-width:1000px;margin:0 auto}
+button,input,select{font:inherit;font-size:16px}
+button{min-height:44px;padding:0 14px;border-radius:10px;border:2px solid #c5cfe2;background:#fff;color:var(--ink);cursor:pointer}
+button.on{background:var(--band);color:#fff;border-color:var(--band)}
+button.main{background:var(--acc);border-color:var(--acc);font-weight:700}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+#tools{position:sticky;top:0;z-index:20;background:#fff;border-bottom:2px solid #c5cfe2;padding:8px 12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#tools[hidden],#login[hidden],.hide{display:none!important}
+#tools .grp{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding-right:8px;border-right:2px solid #e3e8f2}
+#tools .grp:last-child{border:0}
+#st{font-size:15px;color:var(--mut)}
+#login{max-width:380px;margin:30px auto;background:#fff;padding:20px;border-radius:12px;display:grid;gap:10px}
+#login input{min-height:44px;padding:0 10px;border:2px solid #c5cfe2;border-radius:10px}
+#err{color:#c0262d;min-height:1.4em;margin:0}
+main{padding:16px 10px 80px}
+.empty{text-align:center;color:var(--mut);padding:40px}
+.pg{margin:0 auto 26px}
+.pgbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
+.pgbar b{margin-right:auto}
+.sheet{position:relative;container-type:inline-size;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.15);user-select:none}
+.sheet img{display:block;width:100%;height:auto;pointer-events:none}
+.ov{position:absolute;inset:0}
+.layout .ov{cursor:crosshair}
+.f{position:absolute;font-size:calc(var(--fs)*1cqw);line-height:1.15;color:var(--pen);font-weight:700}
+.f.text{white-space:pre-wrap;overflow:hidden;padding:0 .15em}
+.f textarea{width:100%;height:100%;border:0;resize:none;background:rgba(240,125,22,.10);font:inherit;color:inherit;padding:0 .15em;overflow:hidden;line-height:1.15}
+.f.circle.yes{border:.25cqw solid var(--pen);border-radius:50%}
+.f.check.yes::after{content:"✓";display:flex;align-items:center;justify-content:center;height:100%;font-size:calc(var(--fs)*1.3cqw)}
+.solve .f.circle,.solve .f.check{cursor:pointer;outline:1px dashed rgba(240,125,22,.8)}
+.layout .f{background:rgba(240,125,22,.18);outline:2px solid var(--acc);cursor:move;touch-action:none}
+.layout .f.sel{outline-color:var(--sel);background:rgba(224,17,95,.15)}
+.layout .f.circle{border-radius:50%}
+.rz{position:absolute;right:-7px;bottom:-7px;width:14px;height:14px;background:var(--sel);border-radius:3px;cursor:nwse-resize;touch-action:none}
+.f .rz{display:none}.layout .f .rz{display:block}
+/* listanje kao u e-bilježnici */
+body.paged{background:#2b2b2b}
+body.paged main{max-width:none;padding:16px 10px 96px}
+/* --base = širina stranice na 100 %; povećanje množi tu širinu */
+body.paged{--base:min(1100px,calc((100vh - 190px)*1.54),calc(100vw - 140px))}
+body.paged .pg{max-width:var(--base);overflow:hidden}
+body.paged .sheet{width:calc(var(--z,1)*var(--base));margin:0 auto}
+/* povećano: stranica je u prozoru koji se povlači mišem ili prstom */
+body.zoomed .pg{max-width:none;width:100%;height:calc(100vh - 190px);overflow:auto;cursor:grab;overscroll-behavior:contain;user-select:none}
+body.zoomed .pg.drag{cursor:grabbing}
+body.zoomed .sheet{margin:0}
+@media(max-width:700px){body.paged{--base:calc(100vw - 20px)}}
+#pager{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;padding:10px;background:#1c1c1c;border-top:1px solid #3a3a3a}
+#pager[hidden]{display:none}
+#pager button{background:#2f2f2f;color:#fff;border-color:#4a4a4a}
+#pager button:disabled{opacity:.4;cursor:default}
+#pager .pn{color:#ddd;display:flex;align-items:center;gap:6px}
+#pc{width:64px;min-height:44px;text-align:center;border-radius:8px;border:2px solid #4a4a4a;background:#fff;color:#111}
+#pager .zoom{display:flex;gap:4px}
+/* velike strelice sa strane i animacija okretanja */
+.side{display:none;position:fixed;top:50%;transform:translateY(-50%);z-index:25;width:52px;height:96px;font-size:44px;line-height:1;border-radius:12px;background:rgba(28,28,28,.75);color:#fff;border:1px solid #4a4a4a}
+.side:disabled{opacity:.25;cursor:default}
+#sidePrev{left:8px}#sideNext{right:8px}
+body.paged .side{display:block}
+@media(max-width:700px){body.paged .side{display:none}}
+body.paged #pages{perspective:2200px}
+.pg.in-next{animation:flipN .5s ease-out}
+.pg.in-prev{animation:flipP .5s ease-out}
+@keyframes flipN{from{transform:rotateY(-24deg) translateX(6%);transform-origin:0 50%;opacity:.15}to{transform:none;opacity:1}}
+@keyframes flipP{from{transform:rotateY(24deg) translateX(-6%);transform-origin:100% 50%;opacity:.15}to{transform:none;opacity:1}}
+body.paged .f{pointer-events:none}
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1 id="title">Digitalna bilježnica</h1><p id="sub"></p></div></header>
+
+<div id="tools" hidden>
+  <div class="grp"><button id="add" class="main" type="button">+ Dodaj novu stranicu</button><input id="file" type="file" accept="image/*" hidden><input id="rep" type="file" accept="image/*" hidden></div>
+  <div class="grp"><button id="mLayout" type="button">Postavljanje polja</button><button id="mSolve" type="button">Rješavanje</button><button id="mView" type="button">Pregled kao profesor</button></div>
+  <div class="grp" id="tl"><span>Alat:</span><button data-t="text" type="button">Tekst</button><button data-t="circle" type="button">Kružić</button><button data-t="check" type="button">Kvačica</button></div>
+  <div class="grp" id="sl"><button id="fsm" type="button" aria-label="Manja slova">A−</button><button id="fsp" type="button" aria-label="Veća slova">A+</button><button id="del" type="button">Obriši polje</button></div>
+  <div class="grp"><span id="st">Spremno</span><button id="out" type="button">Odjava</button></div>
+</div>
+
+<form id="login" hidden>
+  <b>Prijava vlasnika</b>
+  <input id="em" type="email" placeholder="E-adresa" autocomplete="username" required>
+  <input id="pw" type="password" placeholder="Lozinka" autocomplete="current-password" required>
+  <button class="main" type="submit">Prijavi se</button>
+  <p id="err"></p>
+</form>
+
+<main class="wrap"><div id="pages"><p class="empty">Učitavanje…</p></div></main>
+
+<button id="sidePrev" class="side" type="button" aria-label="Prethodna stranica">‹</button>
+<button id="sideNext" class="side" type="button" aria-label="Sljedeća stranica">›</button>
+<nav id="pager" hidden aria-label="Listanje stranica">
+  <button id="prev" type="button">Prethodna</button>
+  <span class="pn"><input id="pc" type="number" min="1" value="1" aria-label="Stranica"> <span id="pt">/ 1</span></span>
+  <button id="next" type="button">Sljedeća</button>
+  <span class="zoom"><button id="zm" type="button" aria-label="Smanji">−</button><button id="zr" type="button" aria-label="Vrati na 100%">100%</button><button id="zp" type="button" aria-label="Povećaj">+</button></span>
+</nav>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
